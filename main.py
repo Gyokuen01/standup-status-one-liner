@@ -60,6 +60,11 @@ class StandupAgent:
             )
         if not line.strip():
             raise ValueError("status line is empty")
+        if "\n" in line or "\r" in line:
+            raise ValueError("status line must be a single line")
+        for label in ("Shipped:", "Working on:", "Blocked:"):
+            if label not in line:
+                raise ValueError(f"status line is missing its {label} clause")
         return line
 
     def report(self, path: str = OUTPUT_PATH) -> str:
@@ -70,6 +75,12 @@ class StandupAgent:
             os.makedirs(directory, exist_ok=True)
         with open(path, "w", encoding="utf-8") as handle:
             handle.write(line)
+        # Round-trip check: what landed on disk must be exactly the line
+        # we composed, so a partial write can never pass silently.
+        with open(path, "r", encoding="utf-8") as handle:
+            written = handle.read()
+        if written != line:
+            raise ValueError("entry on disk does not match the composed line")
         return line
 
 
